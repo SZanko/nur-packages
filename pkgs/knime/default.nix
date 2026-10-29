@@ -8,7 +8,10 @@
 
   # JVM args appended at launch via --launcher.appendVmargs.
   # Override via .override { vmArgs = [ "-Xmx4g" ]; }
-, vmArgs ? [ "-Djdk.http.auth.tunneling.disabledSchemes=" ]
+  , vmArgs ? [ 
+    "-Djdk.http.auth.tunneling.disabledSchemes="
+    "-Dorg.knime.js.cef.skip_windowless_chromium_initialization=true"
+  ]
 
   # --- X11 ---
 , libx11 # (FAQ) used because of GDK_BACKEND=x11
@@ -179,11 +182,18 @@ stdenv.mkDerivation {
 
     # (FAQ) GDK_BACKEND=x11: Eclipse/SWT has incomplete Wayland support.
     # (FAQ) GTK_IM_MODULE=ibus: SWT/libgdk crashes without ibus at GTK init.
+    # (FAQ) OZONE_PLATFORM=x11: CEF (Chromium) chooses its own platform backend
+    #   independently of GDK_BACKEND. On a Wayland session CEF picks Wayland and
+    #   crashes with SIGTRAP (ud2) in cef_wl_set_window_title. Force X11.
+    # (FAQ) Unsetting WAYLAND_DISPLAY stops CEF auto-detecting the Wayland socket
+    #   even if OZONE_PLATFORM is overridden elsewhere.
     # OSGi config is read-only in the Nix store; on first launch the wrapper
     # copies it to XDG_CONFIG_HOME and passes -configuration to Eclipse.
     makeWrapper "$_lib/knime" "$out/bin/knime" \
       --set    GDK_BACKEND          x11 \
       --set    GTK_IM_MODULE        ibus \
+      --set    OZONE_PLATFORM       x11 \
+      --unset  WAYLAND_DISPLAY      \
       --set    KNIME_CONFIGURATION  "$_lib/configuration" \
       --prefix LD_LIBRARY_PATH      : "${lib.makeLibraryPath runtimeDeps}" \
       --prefix GIO_EXTRA_MODULES    : "${glib-networking}/lib/gio/modules" \
