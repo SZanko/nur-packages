@@ -14,16 +14,18 @@
   ]
 
   # --- X11 ---
-, libx11 # (FAQ) used because of GDK_BACKEND=x11
-, libxext
-, libxrender # Java2D
-, libxtst # XTest
-, libxi # XInput
-, libxcb
-, libxcomposite
-, libxdamage
-, libxfixes
-, libxrandr
+  # Lowercase names only exist in nixpkgs >= 25.11; fall back to xorg.* on older channels.
+, xorg
+, libx11 ? xorg.libX11 # (FAQ) used because of GDK_BACKEND=x11
+, libxext ? xorg.libXext
+, libxrender ? xorg.libXrender # Java2D
+, libxtst ? xorg.libXtst # XTest
+, libxi ? xorg.libXi # XInput
+, libxcb ? xorg.libxcb
+, libxcomposite ? xorg.libXcomposite
+, libxdamage ? xorg.libXdamage
+, libxfixes ? xorg.libXfixes
+, libxrandr ? xorg.libXrandr
 
   # --- GTK / GLib ---
 , gtk3
@@ -128,7 +130,9 @@ let
       gpl3Only
       epl20
     ];
-    maintainers = lib.maintainers.szanko;
+    maintainers =
+      let m = lib.maintainers or {};
+      in lib.optionals (m ? szanko) [ m.szanko ];
     mainProgram = "knime";
     platforms = [ "${arch}-${os}" ];
     sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
@@ -189,6 +193,12 @@ stdenv.mkDerivation {
     #   even if OZONE_PLATFORM is overridden elsewhere.
     # OSGi config is read-only in the Nix store; on first launch the wrapper
     # copies it to XDG_CONFIG_HOME and passes -configuration to Eclipse.
+    # Nix store mtimes are all 1970, so Eclipse cannot tell that the install
+    # changed after an upgrade and keeps a bundle cache pointing at old (possibly
+    # garbage-collected) store paths. A stamp file records the store path; when
+    # it changes, config.ini + bundles.info are refreshed and -clean is passed.
+    # vmArgs must follow -vmargs (which must be last), otherwise the launcher
+    # hands them to the application as plain program arguments.
     makeWrapper "$_lib/knime" "$out/bin/knime" \
       --set    GDK_BACKEND          x11 \
       --set    GTK_IM_MODULE        ibus \
@@ -199,9 +209,18 @@ stdenv.mkDerivation {
       --prefix GIO_EXTRA_MODULES    : "${glib-networking}/lib/gio/modules" \
       --prefix XDG_DATA_DIRS        : "${gsettings-desktop-schemas}/share/gsettings-schemas/${gsettings-desktop-schemas.name}:${gtk3}/share/gsettings-schemas/${gtk3.name}" \
       --run    '_cfg="''${XDG_CONFIG_HOME:-$HOME/.config}/knime/configuration"' \
+      --run    '_clean=' \
       --run    '[ -d "$_cfg" ] || { mkdir -p "''${_cfg%/*}"; cp -r "$KNIME_CONFIGURATION" "$_cfg"; chmod -R u+rw "$_cfg"; }' \
-      --add-flags '-configuration file://$_cfg' \
-      --append-flags "--launcher.appendVmargs ${lib.escapeShellArgs vmArgs}"
+      --run    'if [ "$(cat "$_cfg/.nix-store-path" 2>/dev/null)" != "$KNIME_CONFIGURATION" ]; then
+                  cp -f "$KNIME_CONFIGURATION/config.ini" "$_cfg/config.ini"
+                  rm -rf "$_cfg/org.eclipse.equinox.simpleconfigurator"
+                  cp -r "$KNIME_CONFIGURATION/org.eclipse.equinox.simpleconfigurator" "$_cfg/"
+                  chmod -R u+rw "$_cfg"
+                  printf "%s" "$KNIME_CONFIGURATION" > "$_cfg/.nix-store-path"
+                  _clean=-clean
+                fi' \
+      --add-flags '-configuration "file://$_cfg" $_clean' \
+      --append-flags "--launcher.appendVmargs -vmargs ${lib.escapeShellArgs vmArgs}"
 
     runHook postInstall
   '';
