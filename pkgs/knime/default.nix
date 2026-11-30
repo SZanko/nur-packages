@@ -11,6 +11,12 @@
   , vmArgs ? [ 
     "-Djdk.http.auth.tunneling.disabledSchemes="
     "-Dorg.knime.js.cef.skip_windowless_chromium_initialization=true"
+    # Hub/Server login: use the embedded CEF browser instead of the system
+    # browser. An external browser spawned from KNIME inherits the wrapper's
+    # env (GDK_BACKEND=x11, no WAYLAND_DISPLAY, LD_LIBRARY_PATH) and on a
+    # Wayland session fails to reach the running instance, so the OAuth
+    # redirect never arrives.
+    "-Dcom.knime.explorer.server.use_cef_browser_for_authentication=true"
   ]
 
   # --- X11 ---
