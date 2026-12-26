@@ -74,5 +74,7 @@ pkgs ? import <nixpkgs> { }
 
   knime = pkgs.callPackage ./pkgs/knime { };
 
+  mkxp-z = pkgs.callPackage ./pkgs/mkxp-z { };
+
   #phantom = pkgs.callPackage ./pkgs/phantom { templ = pkgs2511.templ; };
 }
