@@ -70,7 +70,10 @@ pkgs ? import <nixpkgs> { }
   hugomods-icons = pkgs.callPackage ./pkgs/hugomods/icons { };
  
   # some-qt5-package = pkgs.libsForQt5.callPackage ./pkgs/some-qt5-package { };
-  stardrop = pkgs.callPackage ./pkgs/stardrop { };
+  # build tools (icon conversion) from unstable, everything else from pkgs
+  stardrop = pkgs.callPackage ./pkgs/stardrop {
+    inherit (pkgsUnstable) vtracer imagemagick zip;
+  };
 
   knime = pkgs.callPackage ./pkgs/knime { };
 
