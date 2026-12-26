@@ -57,7 +57,6 @@ buildDotnetModule (finalAttrs: {
 
   postPatch = ''
     vtracer \
-    #  --colormode color \
       --color_precision 8 \
       --filter_speckle 0 \
       --gradient_step 0 \
