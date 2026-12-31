@@ -10,6 +10,11 @@
 , ostree-full
 }:
 
+let
+  # Oldest rustc the locked dependencies accept (lock_api, parking_lot).
+  # Raise it when an update fails with "rustc X is not supported".
+  minRust = "1.95";
+in
 rustPlatform.buildRustPackage rec {
   pname = "flat-manager";
   version = "0.5.4";
@@ -46,5 +51,7 @@ rustPlatform.buildRustPackage rec {
       let m = lib.maintainers or {};
       in lib.optionals (m ? szanko) [ m.szanko ];
     mainProgram = "flat-manager";
+    # Too old a toolchain in this nixpkgs (e.g. 25.11): ci.nix skips broken packages.
+    broken = lib.versionOlder rustPlatform.rust.rustc.version minRust;
   };
 }
