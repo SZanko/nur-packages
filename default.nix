@@ -79,5 +79,5 @@ pkgs ? import <nixpkgs> { }
 
   mkxp-z = pkgs.callPackage ./pkgs/mkxp-z { };
 
-  #phantom = pkgs.callPackage ./pkgs/phantom { templ = pkgs2511.templ; };
+  phantom = pkgs.callPackage ./pkgs/phantom { };
 }
