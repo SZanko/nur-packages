@@ -14,13 +14,13 @@ let
 in
 stdenv.mkDerivation rec {
   pname = "open-battery-information";
-  version = "unstable-2025-11-07";
+  version = "0.2.6-unstable-2026-09-30";
 
   src = fetchFromGitHub {
     owner = "mnh-jansson";
     repo = "open-battery-information";
-    rev = "f05da07d4e60c591083a348fe06e8c171e525019";
-    hash = "sha256-lFANSoJ6vzFN0+5NHl4mSSbtISkWBUcpFui9/hmB0zo=";
+    rev = "1ea7ee3a56b48687c3aeb6a268e663ca1522ba44";
+    hash = "sha256-KWHBcI+M4i/STf/xIf6x1l9mouV8JjL0F5FC2EpvszU=";
   };
 
   sourceRoot = "${src.name}/OpenBatteryInformation";
