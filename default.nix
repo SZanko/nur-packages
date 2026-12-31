@@ -49,7 +49,6 @@ pkgs ? import <nixpkgs> { }
   # clooj = pkgs.callPackage ./pkgs/clooj { inherit cljNix; };
 
   flat-manager = pkgs.callPackage ./pkgs/flat-manager { };
-  open-battery-information = pkgs.callPackage ./pkgs/open-battery-information { };
 
   pypush = pkgs.callPackage ./pkgs/pypush { };
 
